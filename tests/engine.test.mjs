@@ -275,3 +275,14 @@ test('malicious findings cannot be accepted and reopen if a ledger says otherwis
   assert.deepEqual(cycle(ledger, [mal], inv(), at(1)), ['escalated']);
   assert.deepEqual(cycle(ledger, [mal], inv(), at(2.5)), ['reminder']);
 });
+
+test('splitArgs honours quotes so a typed --reason keeps every word', () => {
+  assert.deepEqual(vl.splitArgs('accept GHSA-1 --reason "dev dependency only" --until 30d'), ['accept', 'GHSA-1', '--reason', 'dev dependency only', '--until', '30d']);
+  assert.deepEqual(vl.splitArgs("accept GHSA-1 --reason 'it''s fine'"), ['accept', 'GHSA-1', '--reason', 'its fine']);
+  assert.deepEqual(vl.splitArgs('--reason="dev only" x'), ['--reason=dev only', 'x']);
+  assert.deepEqual(vl.splitArgs('--reason "say \\"no\\"" --root C:\\proj'), ['--reason', 'say "no"', '--root', 'C:\\proj']);
+  assert.deepEqual(vl.splitArgs('--reason ""'), ['--reason', '']);
+  assert.deepEqual(vl.splitArgs('  '), []);
+  assert.throws(() => vl.splitArgs('accept X --reason "dev only'), /Unclosed " quote/);
+  assert.equal(vl.parseArgs(vl.splitArgs('accept GHSA-1 --reason "dev dependency only"')).reason, 'dev dependency only');
+});

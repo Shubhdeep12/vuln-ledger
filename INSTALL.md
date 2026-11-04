@@ -343,7 +343,7 @@ pi install https://github.com/Shubhdeep12/vuln-ledger
 
 The extension runs the quiet scan at session start (footer shows
 `● vulns: action needed` when something needs a decision) and adds
-`/vuln-ledger [scan|status|vet <spec>|advisory <ID>]`.
+`/vuln-ledger [scan|status|vet <spec>|advisory <ID>|accept <ID> --reason "..."|reopen <ID>]`.
 
 </details>
 

@@ -171,6 +171,17 @@ test('accept silences a finding; the decision is stored with the reason', async 
   assert.equal(json.accepted[0].decision.reason, 'not reachable');
 });
 
+test('accept reports IDs that matched nothing instead of silently dropping them', async () => {
+  const env = freshEnv();
+  const cwd = makeProject();
+  await run([CLI, 'scan'], { env, cwd });
+  const res = await run([CLI, 'accept', 'CVE-2026-1111', 'GHSA-typo-typo-typo', '--reason', 'not reachable'], { env, cwd });
+  assert.equal(res.code, 0, res.stderr);
+  assert.match(res.stdout, /^Accepted: /m);
+  assert.match(res.stderr, /Skipped \(no open finding matches\): GHSA-typo-typo-typo/);
+  assert.ok(!res.stderr.includes('CVE-2026-1111'), 'a matched alias is not reported as skipped');
+});
+
 test('an unreachable OSV is reported as incomplete, never as clean', async () => {
   const env = freshEnv();
   const cwd = makeProject();

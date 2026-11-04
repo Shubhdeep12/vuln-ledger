@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.1 (2026-11-04)
+
+- Pi `/vuln-ledger` now honours quotes, so `accept <ID> --reason "dev dependency only"` stores the whole reason instead of `"dev`. An unclosed quote is an error instead of a guess. ([#1](https://github.com/Shubhdeep12/vuln-ledger/issues/1))
+- `accept` and `reopen` now name any IDs that matched nothing, instead of silently skipping them when another ID matched.
+- The Pi `/vuln-ledger` description lists `accept` and `reopen`.
+
 ## 0.3.0 (2026-10-28)
 
 - Removed the pre-install hook. It guessed packages from shell command text, which misread common commands (`npm i vite 2>&1` was read as a package named `2`) and caused false prompts, including in auto mode. Package checks now happen through the skill: the agent runs `vet` before adding a package and `scan` after dependencies change, and the session-start check catches any lockfile change. `VULN_LEDGER_COOLDOWN` is gone; use `vet --cooldown`.

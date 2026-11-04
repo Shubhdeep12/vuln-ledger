@@ -2,7 +2,7 @@
 //
 // - Runs one throttled scan when a session starts and, if anything changed
 //   since the last check, adds the report to the conversation.
-// - Registers /vuln-ledger [scan|status|vet <spec>|advisory <ID>] for manual use.
+// - Registers /vuln-ledger [scan|status|vet <spec>|advisory <ID>|accept <ID> --reason "..."|reopen <ID>] for manual use.
 // Opt out of the automatic scan: VULN_LEDGER_DISABLE=1 or
 // ~/.config/vuln-ledger/disabled.
 
@@ -29,6 +29,7 @@ type Engine = {
   runScan(opts: Record<string, unknown>): Promise<{ exit: number } & Record<string, unknown>>;
   renderReport(result: unknown, opts?: Record<string, unknown>): string;
   main(argv: string[]): Promise<number>;
+  splitArgs(line: string): string[];
 };
 
 let enginePromise: Promise<Engine> | undefined;
@@ -93,10 +94,12 @@ export default function vulnLedgerExtension(pi: ExtensionAPI) {
   });
 
   pi.registerCommand("vuln-ledger", {
-    description: "Check dependencies for vulnerabilities: /vuln-ledger [scan|status|vet <spec>|advisory <ID>]",
+    description:
+      'Check dependencies for vulnerabilities: /vuln-ledger [scan|status|vet <spec>|advisory <ID>|accept <ID> --reason "..."|reopen <ID>]',
     handler: async (args, ctx) => {
-      const argv = args.trim() ? args.trim().split(/\s+/) : ["scan"];
       try {
+        const parsed = (await engine()).splitArgs(args);
+        const argv = parsed.length ? parsed : ["scan"];
         const { code, text } = await runCli(argv);
         if (argv[0] === "scan") setStatus(ctx, code);
         pi.sendMessage(

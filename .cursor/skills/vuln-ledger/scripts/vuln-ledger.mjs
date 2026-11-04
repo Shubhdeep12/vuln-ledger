@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 const LEDGER_SCHEMA = 1;
 const UA = `vuln-ledger/${VERSION} (+https://github.com/Shubhdeep12/vuln-ledger)`;
 
@@ -1646,6 +1646,40 @@ export async function checkAdvisory(id, root) {
 
 const BOOLEAN_FLAGS = new Set(['json', 'quiet', 'all', 'offline', 'fresh', 'no-mark', 'no-kev', 'no-epss', 'help', 'version', 'dry-run', 'yes']);
 
+// Splits a command line typed into a harness (e.g. Pi's /vuln-ledger) into argv,
+// honouring "double" and 'single' quotes, including quotes inside a word
+// (--reason="a b"). Inside double quotes, \" and \\ are escapes; backslashes are
+// otherwise literal so Windows paths survive. An unclosed quote throws rather
+// than guessing, so a decision is never stored with a mangled reason.
+export function splitArgs(line) {
+  const argv = [];
+  let token = '';
+  let inToken = false;
+  let quote = null;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (quote === "'") {
+      if (c === "'") quote = null;
+      else token += c;
+    } else if (quote === '"') {
+      if (c === '"') quote = null;
+      else if (c === '\\' && (line[i + 1] === '"' || line[i + 1] === '\\')) token += line[++i];
+      else token += c;
+    } else if (/\s/.test(c)) {
+      if (inToken) argv.push(token);
+      token = '';
+      inToken = false;
+    } else {
+      inToken = true;
+      if (c === '"' || c === "'") quote = c;
+      else token += c;
+    }
+  }
+  if (quote) throw new Error(`Unclosed ${quote} quote in: ${line}`);
+  if (inToken) argv.push(token);
+  return argv;
+}
+
 export function parseArgs(argv) {
   const opts = { _: [] };
   for (let i = 0; i < argv.length; i++) {
@@ -1733,6 +1767,8 @@ async function main(argv) {
     }
     saveLedger(file, ledger);
     for (const e of matched) console.log(`${cmd === 'accept' ? 'Accepted' : 'Reopened'}: ${e.package} ${e.installed} ${e.id}${until ? ` until ${day(until)}` : ''}`);
+    const unmatched = refs.filter((r) => !matched.some((e) => e.id === r || e.key === r || e.aliases?.includes(r)));
+    if (unmatched.length) console.error(`Skipped (no ${cmd === 'accept' ? 'open' : 'accepted'} finding matches): ${unmatched.join(', ')}. Run: status`);
     return EXIT.OK;
   }
 
